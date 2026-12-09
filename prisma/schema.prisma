@@ -1,0 +1,324 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Address {
+  id        String  @id @default(uuid())
+  fullName  String
+  phone     String
+  address   String
+  city      String
+  state     String
+  zipCode   String
+  isDefault Boolean @default(false)
+  userId    String
+  User      User    @relation(fields: [userId], references: [id])
+  Order     Order[]
+}
+
+model Brand {
+  id        String    @id @default(uuid())
+  name      String    @unique
+  slug      String    @unique
+  logo      String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  Product   Product[]
+}
+
+model Cart {
+  id        String     @id @default(uuid())
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  userId    String     @unique
+  User      User       @relation(fields: [userId], references: [id])
+  CartItem  CartItem[]
+}
+
+model CartItem {
+  id        String  @id @default(uuid())
+  quantity  Int
+  cartId    String
+  productId String
+  Cart      Cart    @relation(fields: [cartId], references: [id])
+  Product   Product @relation(fields: [productId], references: [id])
+}
+
+model Category {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  image       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  image2      String?
+  image3      String?
+  Product     Product[]
+  Type        Type[]
+
+  @@index([slug])
+}
+
+model Type {
+  id          String        @id @default(uuid())
+  name        String
+  slug        String
+  description String?
+  image       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  categoryId  String
+  Category    Category      @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  SubCategory SubCategory[]
+  Product     Product[]
+
+  @@unique([categoryId, slug])
+  @@index([categoryId])
+  @@index([slug])
+}
+
+model SubCategory {
+  id          String    @id @default(uuid())
+  name        String
+  slug        String
+  description String?
+  image       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  typeId      String
+  Type        Type      @relation(fields: [typeId], references: [id], onDelete: Cascade)
+  Product     Product[]
+
+  @@unique([typeId, slug])
+  @@index([typeId])
+  @@index([slug])
+}
+
+model Concern {
+  id        String    @id @default(uuid())
+  name      String    @unique
+  slug      String    @unique
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  Product   Product[]
+}
+
+model Offer {
+  id                String         @id @default(uuid())
+  name              String
+  code              String         @unique
+  description       String?
+  imageUrl          String?
+  linkType          String         @default("url")
+  link              String?
+  productId         String?
+  type              String
+  discountType      String
+  discountValue     Float
+  minPurchase       Float          @default(0)
+  maxDiscount       Float?
+  startDate         DateTime
+  endDate           DateTime
+  usageLimit        Int            @default(0)
+  usageCount        Int            @default(0)
+  status            String         @default("ACTIVE")
+  displayOnHomepage Boolean        @default(true)
+  priority          Int            @default(0)
+  backgroundColor   String?
+  textColor         String?
+  badgeColor        String?
+  borderStyle       String?
+  cardStyle         String?
+  showPlainImage    Boolean        @default(false)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  OfferProduct      OfferProduct[]
+
+  @@index([displayOnHomepage])
+  @@index([endDate])
+  @@index([startDate])
+  @@index([status])
+  @@index([type])
+}
+
+model OfferProduct {
+  id        String   @id @default(uuid())
+  offerId   String
+  productId String
+  createdAt DateTime @default(now())
+  Offer     Offer    @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  Product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([offerId, productId])
+  @@index([offerId])
+  @@index([productId])
+}
+
+model Order {
+  id           String      @id @default(uuid())
+  orderNumber  String      @unique
+  status       OrderStatus @default(PENDING)
+  subtotal     Float       @default(0)
+  shippingCost Float       @default(0)
+  discount     Float       @default(0)
+  couponCode   String?
+  total        Float
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  userId       String
+  addressId    String
+  Address      Address     @relation(fields: [addressId], references: [id])
+  User         User        @relation(fields: [userId], references: [id])
+  OrderItem    OrderItem[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id        String  @id @default(uuid())
+  quantity  Int
+  price     Float
+  orderId   String
+  productId String
+  Order     Order   @relation(fields: [orderId], references: [id])
+  Product   Product @relation(fields: [productId], references: [id])
+}
+
+model Product {
+  id            String         @id @default(uuid())
+  name          String
+  slug          String         @unique
+  description   String?
+  price         Float
+  salePrice     Float?
+  stock         Int            @default(0)
+  images        String[]
+  featured      Boolean        @default(false)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  categoryId    String?
+  typeId        String?
+  subCategoryId String?
+  brandId       String?
+  concernId     String?
+  CartItem      CartItem[]
+  OrderItem     OrderItem[]
+  Brand         Brand?         @relation(fields: [brandId], references: [id])
+  Category      Category?      @relation(fields: [categoryId], references: [id])
+  Type          Type?          @relation(fields: [typeId], references: [id])
+  SubCategory   SubCategory?   @relation(fields: [subCategoryId], references: [id])
+  Concern       Concern?       @relation(fields: [concernId], references: [id])
+  Review        Review[]
+  WishlistItem  WishlistItem[]
+  OfferProduct  OfferProduct[]
+
+  @@index([brandId])
+  @@index([categoryId])
+  @@index([typeId])
+  @@index([subCategoryId])
+  @@index([concernId])
+  @@index([createdAt])
+  @@index([featured])
+  @@index([name])
+  @@index([stock])
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String
+  productId String
+  Product   Product  @relation(fields: [productId], references: [id])
+  User      User     @relation(fields: [userId], references: [id])
+
+  @@index([productId])
+  @@index([userId])
+}
+
+model StoreSettings {
+  id                    String   @id @default(uuid())
+  storeName             String   @default("GlowCart")
+  storeEmail            String   @default("admin@glowcart.dev")
+  storePhone            String   @default("+880 1700-000000")
+  storeAddress          String   @default("Dhaka, Bangladesh")
+  currency              String   @default("BDT")
+  timezone              String   @default("Asia/Dhaka")
+  emailNotifications    Boolean  @default(true)
+  orderNotifications    Boolean  @default(true)
+  stockAlerts           Boolean  @default(true)
+  promotionalEmails     Boolean  @default(false)
+  twoFactorAuth         Boolean  @default(false)
+  loginAlerts           Boolean  @default(true)
+  sessionTimeout        Int      @default(30)
+  freeShippingThreshold Float    @default(500)
+  standardShippingFee   Float    @default(60)
+  expressShippingFee    Float    @default(120)
+  cashOnDelivery        Boolean  @default(true)
+  bkashEnabled          Boolean  @default(false)
+  nagadEnabled          Boolean  @default(false)
+  cardPaymentEnabled    Boolean  @default(false)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+model User {
+  id        String    @id @default(uuid())
+  email     String    @unique
+  password  String
+  firstName String?
+  lastName  String?
+  phone     String?
+  role      Role      @default(USER)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  Address   Address[]
+  Cart      Cart?
+  Order     Order[]
+  Review    Review[]
+  Wishlist  Wishlist?
+}
+
+model Wishlist {
+  id           String         @id @default(uuid())
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  userId       String         @unique
+  User         User           @relation(fields: [userId], references: [id])
+  WishlistItem WishlistItem[]
+}
+
+model WishlistItem {
+  id         String   @id @default(uuid())
+  wishlistId String
+  productId  String
+  createdAt  DateTime @default(now())
+  Product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  Wishlist   Wishlist @relation(fields: [wishlistId], references: [id], onDelete: Cascade)
+
+  @@unique([wishlistId, productId])
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum Role {
+  USER
+  ADMIN
+}
